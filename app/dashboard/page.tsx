@@ -4,9 +4,12 @@ import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { TrendingUp } from "lucide-react";
 
+
+
 export default async function DashboardPage() {
   const user = await getCurrentUser();
   const userId = user.id;
+
 
   const [totalProducts, lowStock, allProducts] = await Promise.all([
     prisma.product.count({ where: { userId } }),
@@ -23,10 +26,13 @@ export default async function DashboardPage() {
     }),
   ]);
 
-  const totalValue = allProducts.reduce(
-    (sum, product) => sum + Number(product.price) * Number(product.quantity),
-    0
-  );
+const totalValue = allProducts.reduce(
+   (sum: number, product) =>
+    sum + Number(product.price) * Number(product.quantity),
+  0
+);
+
+ 
 
   const inStockCount = allProducts.filter((p) => Number(p.quantity) > 5).length;
   const lowStockCount = allProducts.filter(
