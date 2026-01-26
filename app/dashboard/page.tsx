@@ -28,20 +28,18 @@ export default async function DashboardPage() {
   ]);
 
 
-  const allProductsNumbers = allProducts.map(p => ({
-  price: p.price.toNumber(), 
+const allProducts: { price: Decimal; quantity: number; createdAt: Date }[] =
+  await prisma.product.findMany({
+    where: { userId },
+    select: { price: true, quantity: true, createdAt: true },
+  });
+
+const allProductsNumbers = allProducts.map(p => ({
+  price: p.price.toNumber(),
   quantity: p.quantity,
   createdAt: p.createdAt,
 }));
 
-
-const totalValue = allProductsNumbers.reduce(
-  (sum: number, product) => sum + product.price * product.quantity,
-  0
-);
-
-
- 
 
   const inStockCount = allProducts.filter((p) => Number(p.quantity) > 5).length;
   const lowStockCount = allProducts.filter(
