@@ -26,8 +26,8 @@ export default async function DashboardPage() {
     }),
   ]);
 
-const totalValue = allProducts.reduce<number>(
-  (sum, product) => sum + Number(product.price) * product.quantity,
+const totalValue = allProducts.reduce(
+  (sum: number, product) => sum + Number(product.price) * product.quantity,
   0
 );
 
