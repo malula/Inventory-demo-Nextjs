@@ -4,16 +4,12 @@ import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { TrendingUp } from "lucide-react";
 
-type ProductValue = {
-  price: string; 
-  quantity: number;
-  createdAt: Date;
-};
 
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
   const userId = user.id;
+
 
 
   const [totalProducts, lowStock, allProducts] = await Promise.all([
@@ -31,12 +27,18 @@ export default async function DashboardPage() {
     }),
   ]);
 
-const totalValue = allProducts.reduce(
-  (sum: number, product: ProductValue) =>
-    sum + Number(product.price) * product.quantity,
+
+  const allProductsNumbers = allProducts.map(p => ({
+  price: p.price.toNumber(), 
+  quantity: p.quantity,
+  createdAt: p.createdAt,
+}));
+
+
+const totalValue = allProductsNumbers.reduce(
+  (sum: number, product) => sum + product.price * product.quantity,
   0
 );
-
 
 
  
