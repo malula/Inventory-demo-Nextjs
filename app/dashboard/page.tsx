@@ -5,14 +5,27 @@ import { prisma } from "@/lib/prisma";
 import { TrendingUp } from "lucide-react";
 
 
+type ProductFromDb = {
+  price: any; 
+  quantity: number;
+  createdAt: Date;
+};
+
+
+type ProductValue = {
+  price: number;
+  quantity: number;
+  createdAt: Date;
+};
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
+  if (!user) throw new Error("User not authenticated");
+
   const userId = user.id;
 
-
-
-  const [totalProducts, lowStock, allProducts] = await Promise.all([
+  
+  const [totalProducts, lowStockCount, allProductsRaw] = await Promise.all([
     prisma.product.count({ where: { userId } }),
     prisma.product.count({
       where: {
@@ -24,40 +37,35 @@ export default async function DashboardPage() {
     prisma.product.findMany({
       where: { userId },
       select: { price: true, quantity: true, createdAt: true },
-    }),
+    }) as Promise<ProductFromDb[]>, 
   ]);
 
+  
+  const allProducts: ProductValue[] = allProductsRaw.map(p => ({
+    price: p.price.toNumber(),
+    quantity: p.quantity,
+    createdAt: p.createdAt,
+  }));
 
-const allProducts: { price: Decimal; quantity: number; createdAt: Date }[] =
-  await prisma.product.findMany({
-    where: { userId },
-    select: { price: true, quantity: true, createdAt: true },
-  });
+  
+  const totalValue = allProducts.reduce(
+    (sum: number, product: ProductValue) => sum + product.price * product.quantity,
+    0
+  );
 
-const allProductsNumbers = allProducts.map(p => ({
-  price: p.price.toNumber(),
-  quantity: p.quantity,
-  createdAt: p.createdAt,
-}));
+  
+  const inStockCount = allProducts.filter(p => p.quantity > 5).length;
+  const lowStock = allProducts.filter(p => p.quantity <= 5 && p.quantity >= 1).length;
+  const outOfStock = allProducts.filter(p => p.quantity === 0).length;
 
+  
+  const inStockPercentage = totalProducts > 0 ? Math.round((inStockCount / totalProducts) * 100) : 0;
+  const lowStockPercentage = totalProducts > 0 ? Math.round((lowStock / totalProducts) * 100) : 0;
+  const outOfStockPercentage = totalProducts > 0 ? Math.round((outOfStock / totalProducts) * 100) : 0;
 
-  const inStockCount = allProducts.filter((p) => Number(p.quantity) > 5).length;
-  const lowStockCount = allProducts.filter(
-    (p) => Number(p.quantity) <= 5 && Number(p.quantity) >= 1
-  ).length;
-  const outOfStockCount = allProducts.filter(
-    (p) => Number(p.quantity) === 0
-  ).length;
-
-  const inStockPercentage =
-    totalProducts > 0 ? Math.round((inStockCount / totalProducts) * 100) : 0;
-  const lowStockPercentage =
-    totalProducts > 0 ? Math.round((lowStockCount / totalProducts) * 100) : 0;
-  const outOfStockPercentage =
-    totalProducts > 0 ? Math.round((outOfStockCount / totalProducts) * 100) : 0;
-
+  
   const now = new Date();
-  const weeklyProductsData = [];
+  const weeklyProductsData: { week: string; products: number }[] = [];
 
   for (let i = 11; i >= 0; i--) {
     const weekStart = new Date(now);
@@ -66,14 +74,13 @@ const allProductsNumbers = allProducts.map(p => ({
 
     const weekEnd = new Date(weekStart);
     weekEnd.setDate(weekEnd.getDate() + 6);
-    weekStart.setHours(23, 59, 59, 999);
+    weekEnd.setHours(23, 59, 59, 999);
 
-    const weekLabel = `${String(weekStart.getMonth() + 1).padStart(
-      2,
-      "0"
-    )}/${String(weekStart.getDate() + 1).padStart(2, "0")}`;
+    const weekLabel = `${String(weekStart.getMonth() + 1).padStart(2, "0")}/${String(
+      weekStart.getDate()
+    ).padStart(2, "0")}`;
 
-    const weekProducts = allProducts.filter((product) => {
+    const weekProducts = allProducts.filter(product => {
       const productDate = new Date(product.createdAt);
       return productDate >= weekStart && productDate <= weekEnd;
     });
@@ -84,13 +91,15 @@ const allProductsNumbers = allProducts.map(p => ({
     });
   }
 
+  
   const recent = await prisma.product.findMany({
     where: { userId },
     orderBy: { createdAt: "desc" },
     take: 5,
   });
 
-  console.log(totalValue);
+  
+
 
   return (
     <div className="min-h-screen bg-gray-50">
