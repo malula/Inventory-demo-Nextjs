@@ -4,6 +4,11 @@ import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { TrendingUp } from "lucide-react";
 
+type ProductValue = {
+  price: string; 
+  quantity: number;
+  createdAt: Date;
+};
 
 
 export default async function DashboardPage() {
@@ -27,9 +32,11 @@ export default async function DashboardPage() {
   ]);
 
 const totalValue = allProducts.reduce(
-  (sum: number, product) => sum + Number(product.price) * product.quantity,
+  (sum: number, product: ProductValue) =>
+    sum + Number(product.price) * product.quantity,
   0
 );
+
 
 
  
